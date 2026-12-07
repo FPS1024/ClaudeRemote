@@ -69,6 +69,38 @@ expect(APIService.websocketURL(from: "https://agent.example.com")?.absoluteStrin
 expect(APIService.websocketURL(from: "http://127.0.0.1:8787/ws")?.absoluteString == "ws://127.0.0.1:8787/ws", "loopback")
 expect(APIService.websocketURL(from: "ftp://example.com") == nil, "reject bad scheme")
 
+// Pairing QR payload
+let pairingPayload = "clauderemote://pair?v=1&url=ws%3A%2F%2F192.168.1.20%3A8787%2Fws&token=0123456789abcdef0123456789abcdef"
+switch PairingCode.parse(pairingPayload) {
+case .success(let pairing):
+    expect(pairing.serverAddress == "ws://192.168.1.20:8787/ws", "pairing server")
+    expect(pairing.token == "0123456789abcdef0123456789abcdef", "pairing token")
+case .failure:
+    expect(false, "pairing code parse")
+}
+
+if case .failure(let error) = PairingCode.parse("https://example.com") {
+    expect(error == .invalidFormat, "pairing rejects non-pairing URL")
+} else {
+    expect(false, "pairing rejects non-pairing URL")
+}
+
+if case .failure(let error) = PairingCode.parse(
+    "clauderemote://pair?v=2&url=ws%3A%2F%2F192.168.1.20%3A8787%2Fws&token=0123456789abcdef0123456789abcdef"
+) {
+    expect(error == .unsupportedVersion, "pairing rejects unsupported version")
+} else {
+    expect(false, "pairing rejects unsupported version")
+}
+
+if case .failure(let error) = PairingCode.parse(
+    "clauderemote://pair?v=1&url=ws%3A%2F%2F192.168.1.20%3A8787%2Fws&token=short"
+) {
+    expect(error == .invalidToken, "pairing rejects short token")
+} else {
+    expect(false, "pairing rejects short token")
+}
+
 // Client encoding
 let authCommand = try ClientCommand.auth(token: "abc", deviceName: "iPhone").encoded()
 let authObject = try JSONSerialization.jsonObject(with: authCommand) as? [String: Any]

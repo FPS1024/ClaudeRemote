@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import type { SettingSource } from "@anthropic-ai/claude-agent-sdk";
+import { normalizePairingUrl } from "./pairing.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const serverRoot = path.resolve(here, "..");
@@ -83,6 +84,15 @@ if (deviceToken.length < 16) {
 
 const host = readString("HOST") ?? "0.0.0.0";
 const port = readInteger("PORT", 8787, 1, 65535);
+const rawPairingUrl = readString("PAIRING_URL");
+let pairingUrl: string | null = null;
+if (rawPairingUrl) {
+  try {
+    pairingUrl = normalizePairingUrl(rawPairingUrl, port);
+  } catch (error) {
+    throw new Error(`[config] ${(error as Error).message}`);
+  }
+}
 const configuredProjectRoot =
   readString("PROJECT_ROOT") ?? path.join(os.homedir(), "Projects");
 const projectRoot = path.resolve(configuredProjectRoot);
@@ -100,17 +110,33 @@ const claudeConfigDir = resolveFromServerRoot(
 fs.mkdirSync(claudeConfigDir, { recursive: true });
 
 const anthropicApiKey = readString("ANTHROPIC_API_KEY") ?? null;
-const rawModel = readString("CLAUDE_MODEL");
-const model = rawModel === "default" ? undefined : (rawModel ?? "claude-opus-4-8");
+const anthropicAuthToken = readString("ANTHROPIC_AUTH_TOKEN") ?? null;
+const anthropicBaseUrl = readString("ANTHROPIC_BASE_URL") ?? null;
+const allowProviderOverrides = readBoolean("ALLOW_PROVIDER_OVERRIDES", false);
+
+// CLAUDE_MODEL takes precedence. ANTHROPIC_MODEL is honored as a fallback.
+// "default" intentionally leaves model selection to the bundled CLI.
+const configuredModel =
+  readString("CLAUDE_MODEL") ?? readString("ANTHROPIC_MODEL");
+const model =
+  configuredModel === "default"
+    ? undefined
+    : (configuredModel ?? "claude-opus-4-8");
 
 export const config = {
   version: VERSION,
   protocolVersion: PROTOCOL_VERSION,
   host,
   port,
+  pairingUrl,
   deviceToken,
   anthropicApiKey,
-  agentConfigured: Boolean(anthropicApiKey),
+  anthropicAuthToken,
+  anthropicBaseUrl,
+  allowProviderOverrides,
+  agentConfigured: Boolean(
+    anthropicApiKey || (allowProviderOverrides && anthropicAuthToken)
+  ),
   model,
   settingSources: parseSettingSources(readString("CLAUDE_SETTING_SOURCES")),
   projectRoot,
@@ -120,7 +146,6 @@ export const config = {
   approvalTimeoutMs: readInteger("APPROVAL_TIMEOUT_MS", 120_000, 10_000, 900_000),
   maxHistoryEvents: readInteger("MAX_HISTORY_EVENTS", 400, 20, 5_000),
   lanOnly: readBoolean("LAN_ONLY", true),
-  allowProviderOverrides: readBoolean("ALLOW_PROVIDER_OVERRIDES", false),
 };
 
 export type AppConfig = typeof config;
@@ -133,10 +158,34 @@ export type AppConfig = typeof config;
 export function buildAgentEnv(): Record<string, string> {
   const source: NodeJS.ProcessEnv = { ...process.env };
 
+  // Server-only configuration must not be exposed to agent tools. In
+  // particular, NEVER leak DEVICE_TOKEN to a model-driven subprocess.
+  for (const key of [
+    "DEVICE_TOKEN",
+    "DATABASE_PATH",
+    "HOST",
+    "PORT",
+    "LAN_ONLY",
+    "ALLOW_PROVIDER_OVERRIDES",
+    "APPROVAL_TIMEOUT_MS",
+    "MAX_HISTORY_EVENTS",
+    "CLAUDE_SETTING_SOURCES",
+    "CLAUDE_CONFIG_DIR",
+    "CLAUDE_MODEL",
+    "PROJECT_ROOT",
+    "PAIRING_URL",
+  ]) {
+    delete source[key];
+  }
+
+  // Drop inherited Anthropic credentials and endpoints; only values captured by
+  // this server's configuration are re-added below.
+  delete source.ANTHROPIC_API_KEY;
   delete source.ANTHROPIC_AUTH_TOKEN;
+  delete source.ANTHROPIC_BASE_URL;
   delete source.CLAUDE_CODE_OAUTH_TOKEN;
+
   if (!config.allowProviderOverrides) {
-    delete source.ANTHROPIC_BASE_URL;
     delete source.CLAUDE_CODE_USE_BEDROCK;
     delete source.CLAUDE_CODE_USE_VERTEX;
     delete source.CLAUDE_CODE_USE_FOUNDRY;
@@ -144,9 +193,40 @@ export function buildAgentEnv(): Record<string, string> {
   }
 
   if (config.anthropicApiKey) {
+    // API keys win when both credential forms are present, avoiding duplicate
+    // Authorization/x-api-key headers.
     source.ANTHROPIC_API_KEY = config.anthropicApiKey;
-  } else {
-    delete source.ANTHROPIC_API_KEY;
+  } else if (config.allowProviderOverrides && config.anthropicAuthToken) {
+    source.ANTHROPIC_AUTH_TOKEN = config.anthropicAuthToken;
+  }
+
+  if (config.allowProviderOverrides && config.anthropicBaseUrl) {
+    source.ANTHROPIC_BASE_URL = config.anthropicBaseUrl;
+  }
+
+  // Optional Claude Code overrides are pass-through. Empty values are removed so
+  // the bundled CLI keeps its own defaults.
+  for (const key of [
+    "ANTHROPIC_MODEL",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+    "CLAUDE_CODE_SUBAGENT_MODEL",
+    "CLAUDE_CODE_EFFORT_LEVEL",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
+  ]) {
+    const value = source[key];
+    if (typeof value !== "string" || value.trim().length === 0) {
+      delete source[key];
+    }
+  }
+
+  // An explicit CLAUDE_MODEL is authoritative. Remove ANTHROPIC_MODEL so the
+  // CLI cannot override the SDK model option; it remains available when
+  // CLAUDE_MODEL is empty or set to "default".
+  const explicitModel = readString("CLAUDE_MODEL");
+  if (explicitModel && explicitModel !== "default") {
+    delete source.ANTHROPIC_MODEL;
   }
 
   source.CLAUDE_CONFIG_DIR = config.claudeConfigDir;

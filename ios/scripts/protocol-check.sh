@@ -10,6 +10,7 @@ swiftc -o "$TMP/protocol-check" \
   "$APP/Models/RemoteModels.swift" \
   "$APP/Models/ProtocolMessages.swift" \
   "$APP/Models/ChatModels.swift" \
+  "$APP/Models/PairingCode.swift" \
   "$APP/Services/APIService.swift" \
   "$HERE/ProtocolCheck/main.swift"
 

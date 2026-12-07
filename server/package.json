@@ -10,7 +10,10 @@
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "smoke": "node scripts/ws-smoke.mjs",
-    "test:approvals": "node scripts/approval-test.mjs"
+    "test:approvals": "node scripts/approval-test.mjs",
+    "test:config": "node scripts/config-test.mjs",
+    "test:pairing": "node scripts/pairing-test.mjs",
+    "pair:qr": "npm run build --silent && node scripts/pair-qr.mjs"
   },
   "keywords": [],
   "author": "FPS1024 (https://github.com/FPS1024)",
@@ -22,12 +25,14 @@
     "better-sqlite3": "^13.2.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "qrcode": "^1.5.4",
     "ws": "^8.23.1"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
     "@types/ws": "^8.18.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

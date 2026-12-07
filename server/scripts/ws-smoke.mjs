@@ -8,6 +8,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,6 +44,7 @@ const server = spawn(process.execPath, ["dist/index.js"], {
     CLAUDE_CONFIG_DIR: claudeConfig,
     LAN_ONLY: "true",
     MAX_HISTORY_EVENTS: "50",
+    PAIRING_URL: "wss://agent.example.lan/ws",
   },
   stdio: ["ignore", "pipe", "pipe"],
 });
@@ -73,6 +75,29 @@ async function waitForHealth() {
     await delay(100);
   }
   throw new Error(`Server did not become healthy:\n${serverOutput}`);
+}
+
+function getWithHost(pathname, hostHeader) {
+  return new Promise((resolve, reject) => {
+    const request = http.get(
+      {
+        hostname: "127.0.0.1",
+        port: PORT,
+        path: pathname,
+        headers: { Host: hostHeader },
+      },
+      (response) => {
+        let body = "";
+        response.on("data", (chunk) => {
+          body += chunk.toString();
+        });
+        response.on("end", () => {
+          resolve({ status: response.statusCode, body });
+        });
+      },
+    );
+    request.on("error", reject);
+  });
 }
 
 function openSocket() {
@@ -144,6 +169,26 @@ async function main() {
   assert.equal(health.agentConfigured, false);
 
   console.log("✓ health endpoint");
+
+  const pairPage = await fetch(`${BASE}/pair`);
+  assert.equal(pairPage.status, 200);
+  assert.equal(pairPage.headers.get("cache-control"), "no-store");
+  const pairHtml = await pairPage.text();
+  assert.match(pairHtml, /\/pair\/qr\.svg/);
+  assert.match(pairHtml, /wss:\/\/agent\.example\.lan\/ws/);
+  assert.equal(pairHtml.includes(TOKEN), false);
+
+  const pairQr = await fetch(`${BASE}/pair/qr.svg`);
+  assert.equal(pairQr.status, 200);
+  assert.match(pairQr.headers.get("content-type") ?? "", /image\/svg\+xml/);
+  const svg = await pairQr.text();
+  assert.match(svg, /<svg/);
+  assert.equal(svg.includes(TOKEN), false);
+
+  const rebound = await getWithHost("/pair/qr.svg", "evil.example");
+  assert.equal(rebound.status, 403);
+  assert.equal(rebound.body.includes("<svg"), false);
+  console.log("✓ pairing page + QR image (loopback and Host guarded)");
 
   // A command before authentication closes the connection.
   const unauthenticated = await openSocket();

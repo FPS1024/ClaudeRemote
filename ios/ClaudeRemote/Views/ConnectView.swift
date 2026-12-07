@@ -11,6 +11,7 @@ struct ConnectView: View {
     @State private var serverAddress = ""
     @State private var token = ""
     @State private var revealToken = false
+    @State private var showScanner = false
     @State private var localError: String?
     @State private var prefilled = false
     @FocusState private var focusedField: Field?
@@ -38,14 +39,18 @@ struct ConnectView: View {
                 Color(.systemGroupedBackground)
                     .ignoresSafeArea()
 
-                ScrollView {
-                    VStack(spacing: 0) {
-                        header
-                        form
-                        privacyNote
+                VStack(spacing: 0) {
+                    topBar
+
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            header
+                            form
+                            privacyNote
+                        }
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 40)
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 40)
                 }
             }
             .navigationBarHidden(true)
@@ -60,6 +65,32 @@ struct ConnectView: View {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .onAppear(perform: prefill)
+        .sheet(isPresented: $showScanner) {
+            QRScannerSheet(onScanned: handleScannedPairing)
+        }
+    }
+
+    private var topBar: some View {
+        HStack {
+            Spacer()
+
+            Button(action: openScanner) {
+                Label("Scan", systemImage: "qrcode.viewfinder")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.primary)
+                    .padding(.horizontal, 14)
+                    .frame(height: 38)
+                    .background(
+                        Capsule()
+                            .fill(Color(.secondarySystemGroupedBackground))
+                    )
+            }
+            .buttonStyle(.plain)
+            .disabled(isConnecting)
+            .accessibilityHint("Scan a pairing QR code from the server")
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
     }
 
     private var header: some View {
@@ -79,7 +110,7 @@ struct ConnectView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.top, 52)
+        .padding(.top, 26)
         .padding(.bottom, 36)
     }
 
@@ -167,7 +198,7 @@ struct ConnectView: View {
                 .foregroundColor(.secondary)
                 .padding(.top, 2)
 
-            Text("Your Anthropic API key never leaves the Ubuntu server. The device token is stored securely in the iOS Keychain.")
+            Text("Your Anthropic credentials never leave the Ubuntu server. Pairing QR codes contain your device token, which is stored securely in the iOS Keychain.")
                 .font(.footnote)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -220,6 +251,40 @@ struct ConnectView: View {
             model.dismissBanner()
         } else {
             Haptics.tap()
+        }
+    }
+
+    private func openScanner() {
+        guard !isConnecting else { return }
+        focusOut()
+        Haptics.tap()
+        showScanner = true
+    }
+
+    private func handleScannedPairing(_ rawCode: String) -> String? {
+        switch PairingCode.parse(rawCode) {
+        case .failure(let error):
+            return error.errorDescription ?? "This pairing code is invalid."
+
+        case .success(let pairing):
+            serverAddress = pairing.serverAddress
+            token = pairing.token
+            localError = nil
+            focusOut()
+
+            let connected = model.connect(
+                serverAddress: pairing.serverAddress,
+                token: pairing.token,
+                deviceName: model.savedDeviceName,
+                saveCredentials: true
+            )
+            guard connected else {
+                let message = model.banner ?? "Could not start the connection."
+                model.dismissBanner()
+                localError = message
+                return message
+            }
+            return nil
         }
     }
 

@@ -114,7 +114,7 @@ export class AgentManager {
 
     if (!this.deps.config.agentConfigured) {
       const message =
-        "ANTHROPIC_API_KEY is not configured on the server. Add it to server/.env and restart.";
+        "Anthropic credentials are not configured on the server. Set ANTHROPIC_API_KEY, or enable ALLOW_PROVIDER_OVERRIDES with ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN in server/.env, then restart.";
       this.updateStatus(sessionId, "error", message);
       this.fail(requestId, sessionId, message, "agent_not_configured");
       return;

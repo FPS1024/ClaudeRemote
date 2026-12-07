@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
-import os from "node:os";
 import express from "express";
+import type { Request, Response } from "express";
 import { config } from "./config.js";
 import { Store } from "./database/db.js";
 import { ProjectManager, ProjectAccessError } from "./projects/manager.js";
@@ -13,6 +13,14 @@ import {
   type ClientMessage,
   type ServerMessage,
 } from "./network/protocol.js";
+import {
+  buildPairingPayload,
+  generatePairingQrSvg,
+  isLoopbackAddress,
+  listLanWebSocketUrls,
+  pairingPageHtml,
+  resolvePairingUrl,
+} from "./pairing.js";
 
 const store = new Store(config.databasePath);
 const projects = new ProjectManager(config.projectRoot, config.projectRootReal);
@@ -106,6 +114,89 @@ app.get("/", (_req, res) => {
     message: "Connect over WebSocket at /ws",
     protocolVersion: config.protocolVersion,
   });
+});
+
+function isLoopbackHostHeader(hostHeader: string | undefined): boolean {
+  if (!hostHeader) return false;
+  const value = hostHeader.trim().toLowerCase();
+  if (value.startsWith("[")) {
+    return value.startsWith("[::1]");
+  }
+  const host = value.split(":")[0];
+  return host === "localhost" || host === "::1" || host.startsWith("127.");
+}
+
+function requireLoopback(req: Request, res: Response): boolean {
+  res.set("Cache-Control", "no-store");
+  res.set("Cross-Origin-Resource-Policy", "same-origin");
+  if (
+    isLoopbackAddress(req.socket.remoteAddress) &&
+    isLoopbackHostHeader(req.headers.host)
+  ) {
+    return true;
+  }
+  res
+    .status(403)
+    .type("text")
+    .send("The pairing QR is available only from the server's loopback interface.");
+  return false;
+}
+
+function currentPairingUrl(): string | null {
+  return resolvePairingUrl({
+    configuredUrl: config.pairingUrl,
+    host: config.host,
+    port: config.port,
+  });
+}
+
+function sendPairingUnavailable(res: Response): void {
+  res
+    .status(503)
+    .type("text")
+    .send(
+      "No LAN address is available for pairing. Set PAIRING_URL in server/.env.",
+    );
+}
+
+// The QR encodes DEVICE_TOKEN. Keep these routes loopback-only; do not expose
+// them through a LAN-facing reverse proxy.
+app.get("/pair", (req, res) => {
+  if (!requireLoopback(req, res)) return;
+  const pairingUrl = currentPairingUrl();
+  if (!pairingUrl) {
+    sendPairingUnavailable(res);
+    return;
+  }
+  res.set({
+    "Content-Security-Policy":
+      "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'",
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  });
+  res.type("html").send(pairingPageHtml(pairingUrl));
+});
+
+app.get("/pair/qr.svg", async (req, res) => {
+  if (!requireLoopback(req, res)) return;
+  const pairingUrl = currentPairingUrl();
+  if (!pairingUrl) {
+    sendPairingUnavailable(res);
+    return;
+  }
+  try {
+    const pairingCode = buildPairingPayload(pairingUrl, config.deviceToken);
+    const svg = await generatePairingQrSvg(pairingCode);
+    res.set({
+      "Content-Security-Policy": "default-src 'none'",
+      "X-Content-Type-Options": "nosniff",
+    });
+    res.type("image/svg+xml").send(svg);
+  } catch (error) {
+    console.error("[pairing] unable to generate QR code", error);
+    res.status(500).type("text").send("Unable to generate the pairing QR code.");
+  }
 });
 
 const server = createServer(app);
@@ -261,15 +352,7 @@ transport.setHandlers({
 });
 
 function visibleLanUrls(): string[] {
-  const urls: string[] = [];
-  const interfaces = os.networkInterfaces();
-  for (const entries of Object.values(interfaces)) {
-    for (const entry of entries ?? []) {
-      if (entry.internal || entry.family !== "IPv4") continue;
-      urls.push(`ws://${entry.address}:${config.port}/ws`);
-    }
-  }
-  return urls;
+  return listLanWebSocketUrls(config.port);
 }
 
 const recovered = sessions.recoverAfterRestart();
@@ -289,9 +372,17 @@ server.listen(config.port, config.host, () => {
     `Projects root: ${config.projectRoot} | model: ${config.model ?? "CLI default"} | ` +
       `LAN-only: ${config.lanOnly ? "yes" : "no"}`,
   );
+  console.log(
+    `Pairing: http://127.0.0.1:${config.port}/pair (loopback only) | npm run pair:qr`,
+  );
   if (!config.agentConfigured) {
     console.warn(
-      "[startup] ANTHROPIC_API_KEY is missing. The phone can connect, but agent turns will fail.",
+      "[startup] No Anthropic credentials configured. Set ANTHROPIC_API_KEY, or enable ALLOW_PROVIDER_OVERRIDES with ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN. The phone can connect, but agent turns will fail.",
+    );
+  }
+  if (config.allowProviderOverrides) {
+    console.warn(
+      "[startup] Provider overrides are enabled. A custom ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN or host provider switch may receive prompts and tool output.",
     );
   }
   console.log(

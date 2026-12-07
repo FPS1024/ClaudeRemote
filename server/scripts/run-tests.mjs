@@ -11,5 +11,7 @@ function run(script) {
 const build = spawnSync("npm", ["run", "build"], { stdio: "inherit", shell: true });
 if (build.status !== 0) process.exit(build.status ?? 1);
 
+run("scripts/config-test.mjs");
+run("scripts/pairing-test.mjs");
 run("scripts/approval-test.mjs");
 run("scripts/ws-smoke.mjs");

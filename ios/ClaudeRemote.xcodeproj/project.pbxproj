@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0DF02123C4CDE5E4E54DE4B0 /* ClaudeRemoteApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12998B753A87D179D95B2C64 /* ClaudeRemoteApp.swift */; };
 		0E18FC29F0E1FCBE2F5BAFFD /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 366799D9CDC1E99B618B8905 /* Haptics.swift */; };
+		19B2D66281E9D22CB21A569B /* PairingCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C67DC41F179F8E16FBDDD01 /* PairingCode.swift */; };
 		20D0AE4C8B799B0D4D2AA692 /* ConsoleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB10A1F88E80136869CBA82A /* ConsoleView.swift */; };
 		29808AA022D074192259DC9A /* SessionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281D96B05230CBE0ED5E25FC /* SessionViewModel.swift */; };
 		42AABA97F831EC7AE4AE44B2 /* JSONValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E130C878C5EE2D8C2EEB412 /* JSONValue.swift */; };
@@ -18,6 +19,7 @@
 		6091DCF372FC2B34BBEFF0B8 /* ConnectionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5334CC9B9C4E0C7C21D7284 /* ConnectionManager.swift */; };
 		7223FF99DF2F5D9460FC14BB /* ConnectionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76CBAAA6415ADF83D21C8766 /* ConnectionSettings.swift */; };
 		7314B16D650355EEB1FA066F /* Primitives.swift in Sources */ = {isa = PBXBuildFile; fileRef = 959B576CC46239A6FF12EC07 /* Primitives.swift */; };
+		781CBCD930E62E3AC5437643 /* QRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E80E9CC89ECF3A593B14BAAA /* QRScannerView.swift */; };
 		7EF2F43C66FABC43A792CA01 /* ProtocolMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 658533AECF8378E97EF8DBAF /* ProtocolMessages.swift */; };
 		82151DD8ACE42AC9E756702A /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70DB78BCA02E263FEAB0778 /* Theme.swift */; };
 		8E1B6EFBD6787317C1E88CE7 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2AFA538A94184F0949A7A7 /* ChatView.swift */; };
@@ -42,6 +44,7 @@
 		366799D9CDC1E99B618B8905 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		3AC64A35D502D0F00B603730 /* RemoteModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteModels.swift; sourceTree = "<group>"; };
 		415C3A92863A4D8168E627C8 /* ClaudeRemote.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ClaudeRemote.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C67DC41F179F8E16FBDDD01 /* PairingCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingCode.swift; sourceTree = "<group>"; };
 		5783C5B996FEF7B79DE4C9E8 /* ConnectionDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionDetailsView.swift; sourceTree = "<group>"; };
 		658533AECF8378E97EF8DBAF /* ProtocolMessages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolMessages.swift; sourceTree = "<group>"; };
 		6E130C878C5EE2D8C2EEB412 /* JSONValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValue.swift; sourceTree = "<group>"; };
@@ -56,6 +59,7 @@
 		D5334CC9B9C4E0C7C21D7284 /* ConnectionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionManager.swift; sourceTree = "<group>"; };
 		D79ADDF9502444ACA7EC0BA0 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		DA0CF360A8C0D2225159F5A6 /* MarkdownCodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownCodeView.swift; sourceTree = "<group>"; };
+		E80E9CC89ECF3A593B14BAAA /* QRScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScannerView.swift; sourceTree = "<group>"; };
 		F3296156B89CA536360EDE94 /* ChatItemViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatItemViews.swift; sourceTree = "<group>"; };
 		F70DB78BCA02E263FEAB0778 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		FD86E62EB864A75E72CBDB83 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -81,6 +85,7 @@
 				5783C5B996FEF7B79DE4C9E8 /* ConnectionDetailsView.swift */,
 				A64B5468137345BA94E6101A /* ConnectView.swift */,
 				CB10A1F88E80136869CBA82A /* ConsoleView.swift */,
+				E80E9CC89ECF3A593B14BAAA /* QRScannerView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -131,6 +136,7 @@
 				BB297C57284B37C14D7E3B55 /* ChatModels.swift */,
 				76CBAAA6415ADF83D21C8766 /* ConnectionSettings.swift */,
 				6E130C878C5EE2D8C2EEB412 /* JSONValue.swift */,
+				4C67DC41F179F8E16FBDDD01 /* PairingCode.swift */,
 				658533AECF8378E97EF8DBAF /* ProtocolMessages.swift */,
 				3AC64A35D502D0F00B603730 /* RemoteModels.swift */,
 			);
@@ -251,8 +257,10 @@
 				42AABA97F831EC7AE4AE44B2 /* JSONValue.swift in Sources */,
 				4333FF8F522946AA1886E05D /* KeychainStore.swift in Sources */,
 				4EB240D6831A84949810F659 /* MarkdownCodeView.swift in Sources */,
+				19B2D66281E9D22CB21A569B /* PairingCode.swift in Sources */,
 				7314B16D650355EEB1FA066F /* Primitives.swift in Sources */,
 				7EF2F43C66FABC43A792CA01 /* ProtocolMessages.swift in Sources */,
+				781CBCD930E62E3AC5437643 /* QRScannerView.swift in Sources */,
 				F216FC904EBD81F97A25FADD /* RemoteModels.swift in Sources */,
 				AA796E6BB1ABAF2FF1817EC7 /* RootView.swift in Sources */,
 				29808AA022D074192259DC9A /* SessionViewModel.swift in Sources */,
@@ -327,7 +335,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_BITCODE = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ClaudeRemote/Resources/Info.plist;
@@ -352,7 +360,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_BITCODE = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ClaudeRemote/Resources/Info.plist;
