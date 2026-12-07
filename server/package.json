@@ -1,0 +1,46 @@
+{
+  "name": "claude-remote-server",
+  "version": "0.1.0",
+  "description": "Remote console for supervising Claude Code agents on Ubuntu from a native SwiftUI iPhone app.",
+  "main": "dist/index.js",
+  "scripts": {
+    "test": "node scripts/run-tests.mjs",
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "smoke": "node scripts/ws-smoke.mjs",
+    "test:approvals": "node scripts/approval-test.mjs"
+  },
+  "keywords": [],
+  "author": "FPS1024 (https://github.com/FPS1024)",
+  "license": "ISC",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.337",
+    "better-sqlite3": "^13.2.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FPS1024/ClaudeRemote.git"
+  },
+  "homepage": "https://github.com/FPS1024/ClaudeRemote#readme",
+  "bugs": {
+    "url": "https://github.com/FPS1024/ClaudeRemote/issues"
+  }
+}

@@ -1,0 +1,30 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+!**/.env.example
+**/.claude/settings.local.json
+
+# Node server
+server/node_modules/
+server/dist/
+server/data/
+server/*.log
+node_modules/
+dist/
+
+# Xcode / Swift
+ios/build/
+ios/DerivedData/
+ios/*.xcodeproj/xcuserdata/
+ios/*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcuserstate
+*.xcarchive
+*.ipa
+Payload/
+
+# Local tooling
+.DS_Store
+.idea/
+.vscode/
+*.log
